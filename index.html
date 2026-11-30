@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Christmas Party Check-In</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&family=Yellowtail&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    /* Same "80's Disco" palette as the Christmas Wheel */
+    :root {
+      --green-900: #2F5A24; --green: #4E7A33; --green-mid: #7FA65A; --green-soft: #B8D49A;
+      --mint: #DCEBC9; --cream: #FBF6DF; --pink: #F4A3A0; --peach: #F9CDBA;
+      --red: #E5383B; --red-dark: #B9262A; --gold: #D9A54A; --ink: #2A3A24; --muted: #6B7563;
+    }
+    * { box-sizing: border-box; font-family: 'Jost', system-ui, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink); -webkit-tap-highlight-color: transparent;
+      background: linear-gradient(180deg, #F29A98 0%, var(--peach) 55%, var(--green-soft) 100%) fixed;
+    }
+    .wrap { max-width: 480px; margin: 0 auto; padding: 0 12px 24px; }
+
+    /* Hanging ornaments */
+    .ornaments { display: flex; justify-content: space-between; padding: 0 18px; height: 46px; }
+    .ornament { transform-origin: 50% 0; animation: swing 4s ease-in-out infinite alternate; }
+    .ornament::before { content: ""; display: block; margin: 0 auto; width: 2px; height: var(--chain);
+      background: repeating-linear-gradient(180deg, var(--gold) 0 3px, transparent 3px 5px); }
+    .ornament b { display: block; margin: 0 auto; width: 9px; height: 6px; border-radius: 2px 2px 0 0;
+      background: linear-gradient(90deg, #B98A35, #F3D58C, #B98A35); }
+    .ornament span { display: block; width: var(--size); height: var(--size); border-radius: 50%;
+      box-shadow: inset -3px -4px 7px rgba(0,0,0,.18); }
+    .ornament.red span { background: radial-gradient(circle at 35% 30%, #FF7A7C, var(--red) 55%, var(--red-dark)); }
+    .ornament.green span { background: repeating-linear-gradient(-30deg, rgba(255,255,255,.55) 0 3px, transparent 3px 8px),
+      radial-gradient(circle at 35% 30%, #CFE3B6, var(--green-mid) 60%, var(--green)); }
+    @keyframes swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+
+    header { text-align: center; color: #fff; padding: 4px 0 10px; }
+    header .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .45em; padding-left: .45em; text-transform: uppercase; }
+    header h1 { margin: 2px 0 0; font-family: 'Yellowtail', cursive; font-weight: 400; font-size: 44px; line-height: 1.1;
+      color: var(--cream); text-shadow: 2px 2px 0 #C9DDB0, 4px 4px 0 var(--green-mid), 6px 6px 0 var(--green); transform: rotate(-3deg); }
+    header p { margin: 8px 0 0; font-size: 11px; color: var(--ink); opacity: .75; }
+
+    .card { background: rgba(255, 253, 245, .96); border-radius: 18px; padding: 12px;
+      box-shadow: 0 0 0 5px rgba(255,255,255,.6), 0 10px 26px rgba(185, 60, 60, .18); }
+
+    .stats { display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+    .stat { flex: 1 1 0; min-width: 120px; background: rgba(255,253,245,.96); border-radius: 14px; padding: 8px 10px; text-align: center;
+      box-shadow: 0 6px 16px rgba(185, 60, 60, .15); }
+    .stat .label { font-size: 10px; text-transform: uppercase; letter-spacing: .2em; color: var(--red); font-weight: 600; }
+    .stat .num { font-size: 22px; font-weight: 800; color: var(--green-900); }
+    .stat .bar { height: 5px; border-radius: 3px; background: #EEF3E6; overflow: hidden; margin-top: 4px; }
+    .stat .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green-mid), var(--green)); }
+
+    .tabs { display: flex; background: rgba(255,253,245,.9); border-radius: 999px; padding: 4px; margin-bottom: 12px; }
+    .tab { flex: 1; border: 0; background: none; padding: 11px; font-size: 15px; font-weight: 700; border-radius: 999px; color: var(--muted); }
+    .tab.active { background: var(--green); color: #fff; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    #reader { width: 100%; background: var(--green-900); border-radius: 14px; overflow: hidden; min-height: 60px; border: 3px solid var(--gold); }
+    #reader video { border-radius: 10px; }
+
+    .btn { display: block; width: 100%; border: 0; border-radius: 999px; padding: 15px; font-size: 15px; font-weight: 800;
+      letter-spacing: .12em; text-transform: uppercase; margin-top: 12px; cursor: pointer; }
+    .btn-main { color: #fff; background: linear-gradient(180deg, #FF6B6E 0%, var(--red) 55%, var(--red-dark) 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #8E1C20, 0 8px 16px rgba(140,30,34,.3); }
+    .btn-main:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 1px 0 #8E1C20; }
+    .btn-light { background: var(--cream); color: var(--green-900); border: 2px solid var(--green-mid); text-align: center; }
+    .btn-big { padding: 26px 15px; font-size: 18px; text-align: center; }
+    .btn-small { display: inline-block; width: auto; padding: 10px 14px; font-size: 12px; margin: 0; letter-spacing: .08em; }
+
+    .result { margin-top: 12px; border-radius: 16px; padding: 16px; min-height: 110px; display: none; }
+    .result.show { display: block; }
+    .result .big { font-size: 22px; font-weight: 800; margin-bottom: 6px; letter-spacing: .04em; }
+    .result .line { font-size: 15px; line-height: 1.45; }
+    .result.granted { background: linear-gradient(180deg, var(--green-mid), var(--green)); color: #fff; }
+    .result.already { background: linear-gradient(180deg, #FF6B6E, var(--red-dark)); color: #fff; }
+    .result.invalid, .result.denied, .result.busy, .result.error { background: var(--ink); color: var(--cream); }
+    .result.pending { background: var(--mint); color: var(--green-900); }
+
+    .hint { font-size: 12px; color: var(--muted); text-align: center; margin: 10px 0 0; }
+    .warn { font-size: 13px; color: var(--red-dark); font-weight: 600; margin-top: 8px; display: none; }
+
+    #searchBox { width: 100%; padding: 14px 18px; font-size: 16px; border-radius: 999px; border: 2px solid var(--green-mid); background: #fff; color: var(--ink); }
+    #searchBox:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--mint); }
+    .item { background: #fff; border-radius: 12px; padding: 10px 12px; margin-top: 8px; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .item .info { flex: 1; min-width: 0; }
+    .item .name { font-weight: 600; font-size: 15px; color: var(--green-900); }
+    .item .meta { font-size: 12px; color: var(--muted); word-break: break-all; }
+    .badge { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+    .badge.in { background: var(--red); color: #fff; }
+    .badge.none { background: #EEF3E6; color: var(--muted); }
+
+    #fileReader { display: none; }
+  </style>
+  <style>
+    .login label { display: block; font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--red); margin: 10px 4px 6px; }
+    .login input { width: 100%; padding: 14px 18px; font-size: 17px; border-radius: 999px; border: 2px solid var(--green-mid); background: #fff; color: var(--ink); }
+    .login input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--mint); }
+    .login .err { color: var(--red-dark); font-weight: 600; font-size: 14px; text-align: center; margin-top: 10px; min-height: 20px; }
+    .topbar { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--ink); }
+    .linkbtn { border: 0; background: rgba(255,255,255,.7); color: var(--green-900); font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+    #reader { min-height: 240px; }
+    #reader video { width: 100% !important; object-fit: cover; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ornaments" aria-hidden="true">
+    <div class="ornament red"   style="--chain: 14px; --size: 24px; animation-delay: -1s;"><b></b><span></span></div>
+    <div class="ornament green" style="--chain: 4px;  --size: 18px; animation-delay: -2.5s;"><b></b><span></span></div>
+    <div class="ornament red"   style="--chain: 22px; --size: 14px; animation-delay: -.5s;"><b></b><span></span></div>
+    <div class="ornament green" style="--chain: 10px; --size: 20px; animation-delay: -3s;"><b></b><span></span></div>
+    <div class="ornament red"   style="--chain: 2px;  --size: 22px; animation-delay: -1.8s;"><b></b><span></span></div>
+  </div>
+
+  <header>
+    <div class="eyebrow">Christmas Party 2026</div>
+    <h1>Check-In</h1>
+    <div class="topbar hidden" id="topbar">
+      <span>Scanning as <b id="whoLabel"></b></span>
+      <button class="linkbtn" id="logoutBtn">Log out</button>
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <div class="card login" id="loginCard">
+    <label for="nameInput">Your name</label>
+    <input id="nameInput" type="text" autocomplete="name" placeholder="e.g. Raquel" maxlength="40">
+    <label for="pinInput">HR PIN</label>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••">
+    <button class="btn btn-main" id="loginBtn">Start Scanning</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+
+  <!-- SCANNER -->
+  <div id="app" class="hidden">
+    <div class="stats" id="stats"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="scan">Scan QR</button>
+      <button class="tab" data-tab="search">Search Name</button>
+    </div>
+
+    <div class="card">
+      <div class="panel active" id="panel-scan">
+        <div id="reader"></div>
+        <button class="btn btn-main hidden" id="startBtn">Start Camera</button>
+        <div class="warn" id="camWarn"></div>
+        <div class="result" id="scanResult"></div>
+        <label class="btn btn-light" style="text-align:center;">
+          Take Photo of QR Instead
+          <input type="file" accept="image/*" capture="environment" id="photoInput" style="display:none;">
+        </label>
+        <p class="hint">Point the camera at the guest's QR code. The result shows automatically.</p>
+      </div>
+
+      <div class="panel" id="panel-search">
+        <input id="searchBox" type="search" placeholder="Type name, email or Pass ID" autocomplete="off">
+        <div class="result" id="searchResult"></div>
+        <div id="searchList"></div>
+        <p class="hint">For guests without their QR code.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="fileReader" style="display:none;"></div>
+</div>
+
+<script>
+  /* ===================== SETTINGS ===================== */
+  // Paste the /exec URL of the NEW "Anyone" Apps Script deployment here.
+  var API_URL = "PASTE_YOUR_API_EXEC_URL_HERE";
+  /* ==================================================== */
+
+  var session = { name: "", pin: "" };
+  var scanner = null, fileScanner = null, cameraOn = false;
+  var busy = false, lastCode = "", lastAt = 0, audioCtx = null;
+
+  function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- API ---------- */
+  // text/plain avoids a CORS preflight, which Apps Script can't answer.
+  function api(action, extra) {
+    var body = Object.assign({ action: action, pin: session.pin, name: session.name }, extra || {});
+    return fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body),
+      redirect: "follow"
+    }).then(function (r) { return r.json(); });
+  }
+
+  /* ---------- Login ---------- */
+  function showApp() {
+    $("loginCard").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("topbar").classList.remove("hidden");
+    $("whoLabel").textContent = session.name;
+    loadStats();
+    startCamera();
+  }
+
+  function logout() {
+    store("hrName", null); store("hrPin", null);
+    session = { name: "", pin: "" };
+    try { if (scanner && cameraOn) scanner.stop(); } catch (e) {}
+    cameraOn = false;
+    location.reload();
+  }
+
+  $("loginBtn").addEventListener("click", function () {
+    initAudio();
+    var name = $("nameInput").value.trim(), pin = $("pinInput").value.trim();
+    if (!name || !pin) { $("loginErr").textContent = "Enter your name and the HR PIN."; return; }
+    if (API_URL.indexOf("PASTE_") === 0) { $("loginErr").textContent = "API_URL is not set in index.html yet."; return; }
+    session = { name: name, pin: pin };
+    this.textContent = "Checking...";
+    var btn = this;
+    api("login").then(function (r) {
+      btn.textContent = "Start Scanning";
+      if (r.ok) { store("hrName", name); store("hrPin", pin); showApp(); }
+      else $("loginErr").textContent = r.error === "bad_pin" ? "Wrong PIN." :
+                                       r.error === "locked" ? "Too many wrong PINs. Wait 10 minutes." :
+                                       r.error === "no_pin_set" ? "PIN not set up in Apps Script yet." : "Error: " + r.error;
+    }).catch(function (err) {
+      btn.textContent = "Start Scanning";
+      $("loginErr").textContent = "Can't reach the server. Check internet / API_URL. (" + err.message + ")";
+    });
+  });
+  $("pinInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginBtn").click(); });
+  $("logoutBtn").addEventListener("click", logout);
+
+  /* ---------- Tabs ---------- */
+  document.querySelectorAll(".tab").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var tab = btn.getAttribute("data-tab");
+      document.querySelectorAll(".tab").forEach(function (b) { b.classList.toggle("active", b === btn); });
+      document.querySelectorAll(".panel").forEach(function (p) { p.classList.toggle("active", p.id === "panel-" + tab); });
+      if (scanner && cameraOn) { try { tab === "scan" ? scanner.resume() : scanner.pause(true); } catch (e) {} }
+      if (tab === "search") $("searchBox").focus();
+    });
+  });
+
+  /* ---------- Live camera ---------- */
+  function startCamera() {
+    scanner = scanner || new Html5Qrcode("reader");
+    $("startBtn").classList.add("hidden");
+    scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: function (w, h) { var s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } },
+      function (text) { handleCode(text, $("scanResult"), false); },
+      function () {}
+    ).then(function () {
+      cameraOn = true;
+      $("camWarn").style.display = "none";
+    }).catch(function (err) {
+      // iPhone sometimes needs a tap before the camera can start.
+      $("startBtn").classList.remove("hidden");
+      $("camWarn").textContent = "Camera didn't start (" + ((err && err.name) || err) + "). Tap Start Camera and allow camera access.";
+      $("camWarn").style.display = "block";
+    });
+  }
+  $("startBtn").addEventListener("click", function () { initAudio(); startCamera(); });
+
+  /* ---------- Photo fallback ---------- */
+  $("photoInput").addEventListener("change", function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    var box = $("scanResult");
+    showResult(box, { status: "pending" });
+    fileScanner = fileScanner || new Html5Qrcode("fileReader");
+    fileScanner.scanFile(file, false).then(function (text) { handleCode(text, box, true); })
+      .catch(function () { showResult(box, { status: "error", message: "No QR code found in the photo. Try again closer." }); });
+    ev.target.value = "";
+  });
+
+  /* ---------- Check-in ---------- */
+  function handleCode(text, box, force) {
+    var now = Date.now();
+    if (busy) return;
+    if (!force && text === lastCode && now - lastAt < 5000) return; // same QR still in view
+    lastCode = text; lastAt = now; busy = true;
+    showResult(box, { status: "pending" });
+
+    api("checkin", { code: text }).then(function (r) {
+      if (!r.ok) { handleApiError(r, box); busy = false; return; }
+      showResult(box, r);
+      feedback(r.status);
+      if (r.status === "granted") loadStats();
+      setTimeout(function () { busy = false; }, 1200);
+    }).catch(function (err) {
+      showResult(box, { status: "error", message: "Connection problem. Scan again. (" + err.message + ")" });
+      busy = false;
+    });
+  }
+
+  function handleApiError(r, box) {
+    if (r.error === "bad_pin") { showResult(box, { status: "denied" }); setTimeout(logout, 1500); }
+    else if (r.error === "locked") showResult(box, { status: "error", message: "Scanner paused for 10 minutes (too many wrong PINs)." });
+    else showResult(box, { status: "error", message: "Server error: " + r.error });
+  }
+
+  function showResult(box, r) {
+    var titles = { pending: "Checking...", granted: "ACCESS GRANTED", already: "ALREADY CHECKED IN",
+                   invalid: "INVALID QR CODE", denied: "PIN NO LONGER VALID", busy: "BUSY – SCAN AGAIN", error: "ERROR" };
+    box.className = "result show " + r.status;
+    box.innerHTML = "";
+    addLine(box, titles[r.status] || r.status, "big");
+    if (r.status === "granted" || r.status === "already") {
+      addLine(box, "Name: " + r.name);
+      addLine(box, "Session: " + r.session);
+      addLine(box, "Category: " + r.category);
+      addLine(box, "Seat: " + r.seat);
+      if (r.status === "already") addLine(box, "Checked in at " + r.time + (r.scannedBy ? " by " + r.scannedBy : ""));
+    } else if (r.status === "invalid") {
+      addLine(box, r.id ? "Pass ID " + r.id + " not found." : "This QR is not a party pass.");
+    } else if (r.status === "denied") {
+      addLine(box, "The HR PIN was changed. Log in again.");
+    } else if (r.message) {
+      addLine(box, r.message);
+    }
+  }
+
+  function addLine(box, text, cls) {
+    var d = document.createElement("div");
+    d.className = cls || "line";
+    d.textContent = text;
+    box.appendChild(d);
+  }
+
+  function initAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  function feedback(status) {
+    var ok = status === "granted";
+    try { navigator.vibrate && navigator.vibrate(ok ? 120 : [200, 100, 200]); } catch (e) {}
+    try {
+      if (!audioCtx) return;
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = ok ? 880 : 220; g.gain.value = 0.15;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + (ok ? 0.15 : 0.4));
+    } catch (e) {}
+  }
+
+  /* ---------- Search ---------- */
+  var searchTimer = null;
+  $("searchBox").addEventListener("input", function () {
+    clearTimeout(searchTimer);
+    var q = this.value;
+    searchTimer = setTimeout(function () { runSearch(q); }, 350);
+  });
+
+  function runSearch(q) {
+    var list = $("searchList");
+    if (q.trim().length < 2) { list.innerHTML = ""; return; }
+    api("search", { query: q }).then(function (res) {
+      list.innerHTML = "";
+      if (!res.ok) { handleApiError(res, $("searchResult")); return; }
+      if (!res.results.length) {
+        var none = document.createElement("p"); none.className = "hint"; none.textContent = "No guest found.";
+        list.appendChild(none); return;
+      }
+      res.results.forEach(function (g) { list.appendChild(renderItem(g, q)); });
+    });
+  }
+
+  function renderItem(g, q) {
+    var item = document.createElement("div"); item.className = "item";
+    var info = document.createElement("div"); info.className = "info";
+    var n = document.createElement("div"); n.className = "name"; n.textContent = g.name || "(no name)";
+    var m = document.createElement("div"); m.className = "meta";
+    m.textContent = g.email + " · " + (g.id || "no pass") + " · " + g.session;
+    info.appendChild(n); info.appendChild(m); item.appendChild(info);
+    if (g.canCheckIn) {
+      var b = document.createElement("button");
+      b.className = "btn btn-main btn-small"; b.textContent = "Check In";
+      b.addEventListener("click", function () {
+        initAudio();
+        handleCode(g.id, $("searchResult"), true);
+        setTimeout(function () { runSearch(q); }, 1500);
+      });
+      item.appendChild(b);
+    } else {
+      var s = document.createElement("span");
+      s.className = "badge " + (g.status === "IN ROOM" ? "in" : "none");
+      s.textContent = g.status === "IN ROOM" ? "IN ROOM " + g.time : (g.status || "NO PASS");
+      item.appendChild(s);
+    }
+    return item;
+  }
+
+  /* ---------- Stats ---------- */
+  function loadStats() {
+    api("stats").then(function (r) {
+      if (!r.ok) return;
+      var el = $("stats"); el.innerHTML = "";
+      r.groups.forEach(function (g) {
+        var d = document.createElement("div"); d.className = "stat";
+        var l = document.createElement("div"); l.className = "label"; l.textContent = g.session;
+        var n = document.createElement("div"); n.className = "num"; n.textContent = g.inRoom + " / " + g.total;
+        var bar = document.createElement("div"); bar.className = "bar";
+        var fill = document.createElement("i");
+        fill.style.width = (g.total ? Math.round(g.inRoom / g.total * 100) : 0) + "%";
+        bar.appendChild(fill);
+        d.appendChild(l); d.appendChild(n); d.appendChild(bar); el.appendChild(d);
+      });
+    }).catch(function () {});
+  }
+  setInterval(function () { if (session.pin) loadStats(); }, 30000);
+
+  /* ---------- Auto-login if this phone logged in before ---------- */
+  (function () {
+    var n = load("hrName"), p = load("hrPin");
+    if (n && p) { $("nameInput").value = n; $("pinInput").value = p; }
+  })();
+</script>
+</body>
+</html>
