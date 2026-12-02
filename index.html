@@ -103,9 +103,42 @@
     .login .err { color: var(--red-dark); font-weight: 600; font-size: 14px; text-align: center; margin-top: 10px; min-height: 20px; }
     .topbar { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--ink); }
     .linkbtn { border: 0; background: rgba(255,255,255,.7); color: var(--green-900); font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
-    #reader { min-height: 240px; }
-    #reader video { width: 100% !important; object-fit: cover; }
+    /* Let html5-qrcode size the video itself; forcing the width on iPhone
+       made the scan frame and the green shading land in the wrong place. */
+    #reader video { display: block; }
     .hidden { display: none !important; }
+
+    /* Success popup */
+    .welcome { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px;
+      background: rgba(47, 90, 36, .55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+    .welcome.show { display: flex; }
+    .welcome .box { width: 100%; max-width: 380px; text-align: center; border-radius: 24px; padding: 24px 20px 18px;
+      background: linear-gradient(180deg, #FFF8F2, var(--cream));
+      box-shadow: 0 0 0 6px rgba(255,255,255,.7), 0 24px 60px rgba(120,30,40,.35);
+      animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+    @keyframes pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .welcome .eyebrow { color: var(--green); font-size: 12px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; }
+    .welcome .groovy { font-family: 'Yellowtail', cursive; font-size: 52px; line-height: 1.1; color: var(--cream); margin: 4px 0 10px;
+      text-shadow: 2px 2px 0 #C9DDB0, 4px 4px 0 var(--green-mid), 6px 6px 0 var(--green); transform: rotate(-4deg); }
+    .welcome .wname { font-size: 24px; font-weight: 800; color: var(--green-900); line-height: 1.2; }
+    .welcome .wdiv { font-size: 14px; color: var(--muted); margin-top: 4px; }
+    .welcome .wtable { display: inline-block; margin-top: 16px; padding: 10px 28px; border-radius: 18px; color: #fff;
+      background: linear-gradient(180deg, #FF6B6E 0%, var(--red) 55%, var(--red-dark) 100%); box-shadow: 0 4px 0 #8E1C20; }
+    .welcome .wtable small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .25em; opacity: .9; }
+    .welcome .wtable b { display: block; font-size: 42px; line-height: 1.05; font-weight: 800; }
+    .welcome .tap { margin-top: 16px; font-size: 12px; color: var(--muted); }
+    .welcome .winfo { margin-top: 12px; font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.4; }
+    .welcome .winfo:empty, .welcome .wdiv:empty, .welcome .wname:empty, .welcome .wseat:empty { display: none; }
+    .welcome .wtable + .wdiv { margin-top: 14px; font-size: 16px; font-weight: 600; color: var(--green-900); }
+    .welcome .wseat { margin-top: 6px; font-size: 18px; font-weight: 800; color: var(--red-dark); letter-spacing: .05em; }
+    /* Not-granted variants */
+    .welcome.already { background: rgba(185, 38, 42, .6); }
+    .welcome.already .eyebrow, .welcome.invalid .eyebrow, .welcome.error .eyebrow,
+    .welcome.busy .eyebrow, .welcome.denied .eyebrow { color: var(--red-dark); }
+    .welcome.already .groovy, .welcome.invalid .groovy, .welcome.error .groovy,
+    .welcome.busy .groovy, .welcome.denied .groovy {
+      text-shadow: 2px 2px 0 #F9CDBA, 4px 4px 0 #FF6B6E, 6px 6px 0 var(--red-dark); }
+    .welcome.invalid, .welcome.error, .welcome.busy, .welcome.denied { background: rgba(42, 58, 36, .7); }
   </style>
 </head>
 <body>
@@ -132,7 +165,7 @@
     <label for="nameInput">Your name</label>
     <input id="nameInput" type="text" autocomplete="name" placeholder="e.g. Raquel" maxlength="40">
     <label for="pinInput">HR PIN</label>
-    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••">
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢‚Ä¢">
     <button class="btn btn-main" id="loginBtn">Start Scanning</button>
     <div class="err" id="loginErr"></div>
   </div>
@@ -169,6 +202,20 @@
   </div>
 
   <div id="fileReader" style="display:none;"></div>
+</div>
+
+<!-- Success popup (shown when a guest is checked in) -->
+<div class="welcome" id="welcome" role="dialog" aria-live="assertive">
+  <div class="box">
+    <div class="eyebrow" id="wEyebrow"></div>
+    <div class="groovy" id="wTitle"></div>
+    <div class="wname" id="wName"></div>
+    <div class="wtable" id="wTableBox"><small>TABLE NO.</small><b id="wTable"></b></div>
+    <div class="wdiv" id="wDiv"></div>
+    <div class="wseat" id="wSeat"></div>
+    <div class="winfo" id="wInfo"></div>
+    <div class="tap">Tap anywhere to continue</div>
+  </div>
 </div>
 
 <script>
@@ -254,7 +301,8 @@
     $("startBtn").classList.add("hidden");
     scanner.start(
       { facingMode: "environment" },
-      { fps: 10, qrbox: function (w, h) { var s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } },
+      { fps: 10, aspectRatio: 1.0, // square camera view: same shape on iPhone and Android
+        qrbox: function (w, h) { var s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } },
       function (text) { handleCode(text, $("scanResult"), false); },
       function () {}
     ).then(function () {
@@ -290,33 +338,35 @@
     showResult(box, { status: "pending" });
 
     api("checkin", { code: text }).then(function (r) {
-      if (!r.ok) { handleApiError(r, box); busy = false; return; }
+      if (!r.ok) { handleApiError(r, box); return; }
       showResult(box, r);
       feedback(r.status);
       if (r.status === "granted") loadStats();
-      setTimeout(function () { busy = false; }, 1200);
+      showWelcome(r); // popup for every result; busy stays on until it closes
     }).catch(function (err) {
-      showResult(box, { status: "error", message: "Connection problem. Scan again. (" + err.message + ")" });
-      busy = false;
+      var e = { status: "error", message: "Connection problem. Scan again. (" + err.message + ")" };
+      showResult(box, e); showWelcome(e);
     });
   }
 
   function handleApiError(r, box) {
-    if (r.error === "bad_pin") { showResult(box, { status: "denied" }); setTimeout(logout, 1500); }
-    else if (r.error === "locked") showResult(box, { status: "error", message: "Scanner paused for 10 minutes (too many wrong PINs)." });
-    else showResult(box, { status: "error", message: "Server error: " + r.error });
+    var e;
+    if (r.error === "bad_pin") { e = { status: "denied" }; setTimeout(logout, 2500); }
+    else if (r.error === "locked") e = { status: "error", message: "Scanner paused for 10 minutes (too many wrong PINs)." };
+    else e = { status: "error", message: "Server error: " + r.error };
+    showResult(box, e); showWelcome(e);
   }
 
   function showResult(box, r) {
     var titles = { pending: "Checking...", granted: "ACCESS GRANTED", already: "ALREADY CHECKED IN",
-                   invalid: "INVALID QR CODE", denied: "PIN NO LONGER VALID", busy: "BUSY – SCAN AGAIN", error: "ERROR" };
+                   invalid: "INVALID QR CODE", denied: "PIN NO LONGER VALID", busy: "BUSY ‚Äì SCAN AGAIN", error: "ERROR" };
     box.className = "result show " + r.status;
     box.innerHTML = "";
     addLine(box, titles[r.status] || r.status, "big");
     if (r.status === "granted" || r.status === "already") {
       addLine(box, "Name: " + r.name);
-      addLine(box, "Session: " + r.session);
-      addLine(box, "Category: " + r.category);
+      addLine(box, "Table No.: " + r.table);
+      addLine(box, "Division/Department: " + r.division);
       addLine(box, "Seat: " + r.seat);
       if (r.status === "already") addLine(box, "Checked in at " + r.time + (r.scannedBy ? " by " + r.scannedBy : ""));
     } else if (r.status === "invalid") {
@@ -375,7 +425,7 @@
     var info = document.createElement("div"); info.className = "info";
     var n = document.createElement("div"); n.className = "name"; n.textContent = g.name || "(no name)";
     var m = document.createElement("div"); m.className = "meta";
-    m.textContent = g.email + " · " + (g.id || "no pass") + " · " + g.session;
+    m.textContent = g.email + " ¬∑ " + (g.id || "no pass") + " ¬∑ Table " + g.table + " ¬∑ Seat " + g.seat + " ¬∑ " + g.division;
     info.appendChild(n); info.appendChild(m); item.appendChild(info);
     if (g.canCheckIn) {
       var b = document.createElement("button");
@@ -395,6 +445,46 @@
     return item;
   }
 
+  /* ---------- Result popup (every scan result, so HR never has to scroll) ---------- */
+  var welcomeTimer = null;
+  var POPUP = {
+    granted: { eyebrow: "\u2713 Access Granted", title: "Welcome!",    ms: 3000 },
+    already: { eyebrow: "\u2715 Already Checked In", title: "Already in!", ms: 4000 },
+    invalid: { eyebrow: "\u2715 Invalid QR Code", title: "Not found",   ms: 4000 },
+    denied:  { eyebrow: "\u2715 Not Authorized", title: "Sorry!",      ms: 4000 },
+    busy:    { eyebrow: "Busy", title: "Scan again",                    ms: 2500 },
+    error:   { eyebrow: "Error", title: "Try again",                    ms: 4000 }
+  };
+  function showWelcome(r) {
+    var p = POPUP[r.status] || POPUP.error;
+    var hasGuest = r.status === "granted" || r.status === "already";
+    var info = "";
+    if (r.status === "already") info = "Checked in at " + r.time + (r.scannedBy ? " by " + r.scannedBy : "");
+    else if (r.status === "invalid") info = r.id ? "Pass ID " + r.id + " is not on the guest list." : "This QR is not a party pass.";
+    else if (r.status === "denied") info = "Log in again.";
+    else if (!hasGuest) info = r.message || "";
+    document.getElementById("wEyebrow").textContent = p.eyebrow;
+    document.getElementById("wTitle").textContent = p.title;
+    document.getElementById("wName").textContent = hasGuest ? (r.name || "") : "";
+    document.getElementById("wDiv").textContent = hasGuest && r.division && r.division !== "\u2014" ? r.division : "";
+    document.getElementById("wTable").textContent = r.table || "TBA";
+    document.getElementById("wTableBox").style.display = hasGuest ? "" : "none";
+    document.getElementById("wSeat").textContent = hasGuest ? "Seat " + (r.seat || "Open") : "";
+    document.getElementById("wInfo").textContent = info;
+    var w = document.getElementById("welcome");
+    w.className = "welcome show " + (POPUP[r.status] ? r.status : "error");
+    busy = true; // no new scans while the popup is open
+    clearTimeout(welcomeTimer);
+    welcomeTimer = setTimeout(hideWelcome, p.ms);
+  }
+  function hideWelcome() {
+    clearTimeout(welcomeTimer);
+    document.getElementById("welcome").classList.remove("show");
+    lastAt = Date.now(); // ignore the same QR for a few more seconds
+    busy = false;        // ready for the next guest
+  }
+  document.getElementById("welcome").addEventListener("click", hideWelcome);
+
   /* ---------- Stats ---------- */
   function loadStats() {
     api("stats").then(function (r) {
@@ -402,7 +492,7 @@
       var el = $("stats"); el.innerHTML = "";
       r.groups.forEach(function (g) {
         var d = document.createElement("div"); d.className = "stat";
-        var l = document.createElement("div"); l.className = "label"; l.textContent = g.session;
+        var l = document.createElement("div"); l.className = "label"; l.textContent = g.label || g.session || "Checked In";
         var n = document.createElement("div"); n.className = "num"; n.textContent = g.inRoom + " / " + g.total;
         var bar = document.createElement("div"); bar.className = "bar";
         var fill = document.createElement("i");
