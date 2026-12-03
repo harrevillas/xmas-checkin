@@ -384,7 +384,7 @@
     addLine(box, titles[r.status] || r.status, "big");
     if (r.status === "granted" || r.status === "already") {
       addLine(box, "Name: " + r.name);
-      addLine(box, "Seat: " + r.table);
+      addLine(box, "Table No.: " + r.table);
       addLine(box, "Division/Department: " + r.division);
       if (r.status === "already") addLine(box, "Checked in at " + r.time + (r.scannedBy ? " by " + r.scannedBy : ""));
     } else if (r.status === "invalid") {
