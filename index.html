@@ -367,7 +367,6 @@
       addLine(box, "Name: " + r.name);
       addLine(box, "Table No.: " + r.table);
       addLine(box, "Division/Department: " + r.division);
-      addLine(box, "Seat: " + r.seat);
       if (r.status === "already") addLine(box, "Checked in at " + r.time + (r.scannedBy ? " by " + r.scannedBy : ""));
     } else if (r.status === "invalid") {
       addLine(box, r.id ? "Pass ID " + r.id + " not found." : "This QR is not a party pass.");
